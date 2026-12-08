@@ -7,6 +7,7 @@ LABEL org.opencontainers.image.licenses="MIT"
 
 ENV DEBIAN_FRONTEND=noninteractive
 
+# Install system dependencies and Node.js
 RUN dpkg --add-architecture i386 \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -26,19 +27,34 @@ RUN dpkg --add-architecture i386 \
     && bash /tmp/nodesource_setup.sh \
     && apt-get update \
     && apt-get install -y --no-install-recommends nodejs \
-    && mkdir -p /node_modules \
-    && npm install --prefix / ws \
-    && useradd -d /home/container -m container \
-    && rm -rf /var/lib/apt/lists/* /tmp/nodesource_setup.sh
+    && rm -f /tmp/nodesource_setup.sh \
+    && rm -rf /var/lib/apt/lists/*
 
-ENV USER=container HOME=/home/container
+# Install the WebSocket dependency
+# Use a separate working directory to avoid npm's idealTree error at /
+RUN mkdir -p /opt/wrapper /tmp/npm-build \
+    && cd /tmp/npm-build \
+    && npm install --prefix /opt/wrapper --omit=dev ws \
+    && rm -rf /tmp/npm-build
+
+# Allow wrapper.js to resolve the ws package
+ENV NODE_PATH=/opt/wrapper/node_modules
+
+# Create the Pelican container user
+RUN useradd -d /home/container -m container
+
+ENV USER=container
+ENV HOME=/home/container
+
+# Copy custom startup files
+COPY --chown=container:container entrypoint.sh /entrypoint.sh
+COPY --chown=container:container wrapper.js /wrapper.js
+
+RUN chmod +x /entrypoint.sh
 
 USER container
-
 WORKDIR /home/container
 
-COPY --chown=container:container ./entrypoint.sh /entrypoint.sh
-COPY --chown=container:container ./wrapper.js /wrapper.js
-
+# Container process management
 ENTRYPOINT ["/usr/bin/tini", "-g", "--"]
 CMD ["/bin/bash", "/entrypoint.sh"]

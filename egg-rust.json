@@ -17,7 +17,7 @@
         "steam_disk_space"
     ],
     "docker_images": {
-        "Rust": "ghcr.io/pelican-eggs/yolks:debian"
+        "Rust": "ghcr.io/antag0nisticwomble/rust-ferrite:latest"
     },
     "file_denylist": [],
     "startup_commands": {
