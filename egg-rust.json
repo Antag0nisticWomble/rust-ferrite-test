@@ -3,7 +3,7 @@
         "version": "PLCN_v3",
         "update_url": null
     },
-    "exported_at": "2026-12-08T14:52:07+00:00",
+    "exported_at": "2026-12-08T23:37:39+00:00",
     "name": "Rust (New Engine - Ferrite)",
     "author": "panel@example.com",
     "uuid": "025a41cc-c6dd-4963-8646-fe1b8f19238e",
@@ -21,7 +21,7 @@
     },
     "file_denylist": [],
     "startup_commands": {
-        "Default": "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 ./RustDedicated -batchmode +server.port {{SERVER_PORT}} +server.queryport {{QUERY_PORT}} +server.identity \"rust\" +rcon.port {{RCON_PORT}} +rcon.web true +server.maxplayers {{MAX_PLAYERS}} +rcon.password \"{{RCON_PASS}}\" +server.saveinterval {{SAVEINTERVAL}} +app.port {{APP_PORT}} {{ADDITIONAL_ARGS}}"
+        "Default": "./RustDedicated -batchmode +server.port {{SERVER_PORT}} +server.queryport {{QUERY_PORT}} +server.identity \"rust\" +rcon.port {{RCON_PORT}} +rcon.web true +server.maxplayers {{MAX_PLAYERS}} +rcon.password \"{{RCON_PASS}}\" +server.saveinterval {{SAVEINTERVAL}} +app.port {{APP_PORT}} {{ADDITIONAL_ARGS}}"
     },
     "config": {
         "files": "{\n    \"server\\/rust\\/cfg\\/server.cfg\": {\n        \"parser\": \"file\",\n        \"find\": {\n            \"server.hostname \": \"server.hostname \\\"{{server.environment.SERVER_HOSTNAME}}\\\"\",\n            \"server.description \": \"server.description \\\"{{server.environment.DESCRIPTION}}\\\"\",\n            \"server.url \": \"server.url \\\"{{server.environment.SERVER_URL}}\\\"\",\n            \"server.headerimage \": \"server.headerimage \\\"{{server.environment.SERVER_IMG}}\\\"\",\n            \"server.logoimage \": \"server.logoimage \\\"{{server.environment.SERVER_LOGO}}\\\"\",\n            \"server.level \": \"server.level \\\"{{server.environment.LEVEL}}\\\"\",\n            \"server.worldsize \": \"server.worldsize {{server.environment.WORLD_SIZE}}\",\n            \"server.seed \": \"server.seed {{server.environment.WORLD_SEED}}\",\n            \"server.tags \": \"server.tags \\\"{{server.environment.SERVER_TAGS}}\\\"\",\n            \"server.levelurl \": \"server.levelurl \\\"{{server.environment.MAP_URL}}\\\"\"\n        }\n    }\n}",
