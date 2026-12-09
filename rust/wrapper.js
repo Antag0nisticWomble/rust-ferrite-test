@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 
-const fs = require("fs");
 const { spawn } = require("child_process");
 const WebSocket = require("ws");
 
-fs.writeFileSync("latest.log", "");
-
+// Startup command supplied by the Pelican egg
 const startupCmd = process.argv.slice(2).join(" ");
 
 if (!startupCmd.trim()) {
@@ -19,9 +17,12 @@ function filter(data) {
     const str = data.toString();
 
     if (str.startsWith("Loading Prefab Bundle ")) {
-        const percentage = str.substring("Loading Prefab Bundle ".length);
+        const percentage = str.substring(
+            "Loading Prefab Bundle ".length
+        );
 
         if (seenPercentage[percentage]) return;
+
         seenPercentage[percentage] = true;
     }
 
@@ -30,8 +31,8 @@ function filter(data) {
 
 console.log("Starting Rust...");
 
-// Execute through Bash to retain environment assignments and
-// shell-compatible startup syntax from the Pelican egg.
+// Launch Rust through Bash to retain the egg's
+// shell-compatible startup syntax and environment.
 const gameProcess = spawn(
     "/bin/bash",
     ["-lc", `exec ${startupCmd}`],
@@ -44,17 +45,21 @@ const gameProcess = spawn(
 let exited = false;
 let stopping = false;
 let waiting = true;
+
 let ws = null;
 let retryTimer = null;
 
+// Forward Rust output to the Pelican console
 gameProcess.stdout.on("data", filter);
 gameProcess.stderr.on("data", filter);
 
+// Handle startup errors
 gameProcess.on("error", (err) => {
     console.error("Failed to start Rust:", err);
     process.exitCode = 1;
 });
 
+// Handle Rust process exit
 gameProcess.on("close", (code, signal) => {
     exited = true;
 
@@ -72,6 +77,7 @@ gameProcess.on("close", (code, signal) => {
     }
 });
 
+// Graceful shutdown
 function stopServer(signal = "SIGTERM") {
     if (stopping || exited) return;
 
@@ -87,7 +93,10 @@ function stopServer(signal = "SIGTERM") {
     // Force termination if Rust does not stop gracefully.
     const forceTimer = setTimeout(() => {
         if (!exited) {
-            console.log("Rust did not stop in time. Sending SIGKILL.");
+            console.log(
+                "Rust did not stop in time. Sending SIGKILL."
+            );
+
             gameProcess.kill("SIGKILL");
         }
     }, 15000);
@@ -98,6 +107,7 @@ function stopServer(signal = "SIGTERM") {
 process.on("SIGTERM", () => stopServer("SIGTERM"));
 process.on("SIGINT", () => stopServer("SIGINT"));
 
+// Create WebRCON packets
 function createPacket(command) {
     return JSON.stringify({
         Identifier: -1,
@@ -106,6 +116,7 @@ function createPacket(command) {
     });
 }
 
+// Handle console input before RCON connects
 function initialListener(data) {
     const command = data.toString().trim();
 
@@ -122,6 +133,7 @@ process.stdin.resume();
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", initialListener);
 
+// RCON connection polling
 function poll() {
     if (exited || stopping) return;
 
@@ -141,6 +153,7 @@ function poll() {
         `ws://${serverHostname}:${serverPort}/${serverPassword}`
     );
 
+    // RCON connection established
     ws.on("open", () => {
         if (exited || stopping) {
             ws.close();
@@ -166,32 +179,25 @@ function poll() {
         });
     });
 
+    // Handle incoming RCON messages
     ws.on("message", (data) => {
         try {
             const json = JSON.parse(data.toString());
 
             if (json.Message) {
                 console.log(json.Message);
-
-                fs.appendFile(
-                    "latest.log",
-                    "\n" + json.Message,
-                    (err) => {
-                        if (err) {
-                            console.error("Log write error:", err);
-                        }
-                    }
-                );
             }
         } catch (err) {
             console.error("RCON message parsing error:", err);
         }
     });
 
+    // Handle connection errors
     ws.on("error", () => {
         if (waiting) schedulePoll();
     });
 
+    // Handle disconnection
     ws.on("close", () => {
         if (!exited && !stopping && waiting) {
             schedulePoll();
@@ -199,6 +205,7 @@ function poll() {
     });
 }
 
+// Schedule the next RCON connection attempt
 function schedulePoll() {
     if (exited || stopping || retryTimer) return;
 
@@ -208,4 +215,5 @@ function schedulePoll() {
     }, 5000);
 }
 
+// Start RCON polling
 poll();
